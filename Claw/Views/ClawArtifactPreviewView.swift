@@ -156,12 +156,13 @@ struct ClawArtifactPreviewView: View {
             }
             if store.isPlanning(using: selection) {
                 ProgressView("正在制定计划")
-                Button("停止规划等待", systemImage: "stop.circle") { store.cancelModelPlanning() }
+                Button("停止规划等待", systemImage: "stop.circle") { store.cancelModelPlanning(using: selection) }
                     .frame(minHeight: 44)
                     .accessibilityHint("停止本地等待，不承诺撤销远端计算；关闭预览也会停止本次证据规划等待")
             }
             if evidencePlanID == store.phoneAgentPlan.id && store.modelPlanningPhase == .ready {
                 Button("查看新计划", systemImage: "checklist") {
+                    guard evidencePlanID == store.phoneAgentPlan.id && store.modelPlanningPhase == .ready else { return }
                     onPlanReady()
                     dismiss()
                 }

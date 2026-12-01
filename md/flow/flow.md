@@ -22,9 +22,9 @@ App 启动 -> 注入生产 Keychain adapter -> 读取一条 endpoint/token recor
 
 v0.85 基线 `edab5a9a6feb6598e9122122fe549951f02c1d6b` / run `39841407261` attempt `1` 的精确 artifact 已复判通过 15 项/各 150 项 XCTest、21 个模型 fixture 请求和实际两张非白屏图。v0.86 新代码/测试须新 main 云端 artifact；真实模型质量、桌面 E2E、Mac/iPad 实际交互、锁屏/签名分发仍未完成。
 
-v0.86 首次 cloud C 退回后，同版本修复原地址在 trim 前验证、任意连接编辑撤销旧 receipt；云端 XCTest 先 build-for-testing 一次，再仅给临时 simulator host 签隔离 CI entitlement 并核验，双设备 test-without-building。真实 Keychain 断言不跳过，生产签名不变；最新 main artifact 通过前不推进。
+v0.86 首次云端验收退回后，同版本修复原地址在 trim 前验证、任意连接编辑撤销旧 receipt；云端 XCTest 先 build-for-testing 一次，再仅给临时 simulator host 签隔离 CI entitlement 并核验，双设备 test-without-building。真实 Keychain 断言不跳过，生产签名不变；最新 main artifact 通过前不推进。
 
-第二次 v0.86 C 退回后，CI 签名输出使用 plistlib.loads(read())；云端 simulator Debug 禁用 debug-dylib stub并内到外签名，签名/entitlement 验证成功才写 ready marker，缺 marker 时 iPad 提前阻断。该 run 未执行业务用例，不将底层构建成功当测试通过。
+第二次 v0.86 验收退回后，CI 签名输出使用 plistlib.loads(read())；云端 simulator Debug 禁用 debug-dylib stub并内到外签名，签名/entitlement 验证成功才写 ready marker，缺 marker 时 iPad 提前阻断。该 run 未执行业务用例，不将底层构建成功当测试通过。
 
 ## v0.85 自托管模型规划主路径
 
@@ -52,7 +52,7 @@ PhoneAgentView 持有本机详情/展开 state 和仅进程内的续接 editor i
 
 未应用编辑在重排后按同一 draft/父 task/session/kind 保留；新 scope 先隐藏旧字段再同步，Store 参数变化刷新本地字段。Apply 必须同时满足 editor scope、rendered/current summary 和 editable，再进入原 typed Store API；局部导航、同步和高级展开不自动 queue/approve/freeze/send。状态不持久化，不含 receipt，不进入 envelope、checkpoint、日志或 artifact。结果徽标只映射匹配 session 的固定 channel 与 scoped ack，当前发送设置另列，不把模拟结果或未确认 Live 误标成真实执行成功。旧 v0.69/v0.72 入口位置由本节替代，业务 dispatcher 和网络边界不变。
 
-云端启动验收：本轮 Debug app 安装/launch -> 最多 15 次实际 simctl 帧 -> 固定 Claw/Mission Run 内容就绪校验 -> 最终 PNG + 固定 readiness JSON -> manifest/JUnit/最终失败闸门 -> C 阶段打开实际截图。只保留最后帧，帧间 2 秒，不打印 OCR 原文；白屏/状态栏/仅导航栏/超时/读取错误均不通过。此链路仅 CI policy v0.4，不触发产品任务、Gateway 或真实电脑动作。
+云端启动验收：本轮 Debug app 安装/launch -> 最多 15 次实际 simctl 帧 -> 固定 Claw/Mission Run 内容就绪校验 -> 最终 PNG + 固定 readiness JSON -> manifest/JUnit/最终失败闸门 -> 验收时打开实际截图。只保留最后帧，帧间 2 秒，不打印 OCR 原文；白屏/状态栏/仅导航栏/超时/读取错误均不通过。此链路仅 CI policy v0.4，不触发产品任务、Gateway 或真实电脑动作。
 
 v0.82 将真实 Gateway 与模拟结果彻底分开：同步 live 准备和 async live 发送在 preflight 失败时不调用 transport，显示“未发送，配置待修正”；throw、无有效终态 EOF 和取消只收口当前 session，保留真实部分结果/证据，结果未确认，不模拟执行、不自动重发，也不承诺撤销远端副作用。首个已接受的 task/session 终态不可被尾随错误、重复终态或迟帧改写。异步入口不临时修改用户模式；task/session 与配置/模式 revision 防止旧任务改写新 Mission。显式模拟与模拟 retry 独立保留。生产 WebSocket 在原始 wire 身份校验后绑定本次连接的远端 session，再映射到本地 session；错误 task、切换远端 session 或不匹配 offer 均不入库，收到任何桌面 payload 后不再自动重发。合法 continuation 保留远端 parentSessionID；重连诊断只用固定代码，不写 raw error。
 
@@ -127,43 +127,30 @@ v0.76 readiness 修复轮把客户端 fake 的 call/release/close 协调改为�
   -> SwiftUI Mission Run / iPad 多栏工作台展示 Approval Fast Lane 审批快车道、Mac Agent Control Snapshot 控制态势快照、Operator Strip、Loop 继续态势、Mac Agent Readiness Board 就绪看板、Mac Gateway Action Preflight Matrix 动作预检矩阵、Mac Agent Evidence Coverage Map 证据覆盖图、Mac Agent Next Step Deck 下一步候选卡组、Mac Agent Run Timeline 执行时间线、Mac Agent Continuation Gate 继续闸门、Mac Agent Review Radar 复核雷达、Mac Agent Handoff Brief 人工交接简报、Focus Context 聚焦上下文、Review Detail Dock、Review Trail 复核路径、Approval Queue 审批队列、Payload Safety Ledger 载荷安全账本、Artifact 证据索引、复核态势、下一步复核行动、聚焦优先队列、复核、审批、重试或下一轮；regular Dock 通过共享 Mission primary action view/dispatcher 提供当前 Mission 的既有主动作，compact 保持单栏入口
 ```
 
-## 2. 当前协作验证流
+## 2. 目标驱动迭代与恢复
 
 ```text
-人工提出目标
-  -> Agent A 本地分析并写版本化提示词
-  -> Agent B 同步 origin/main 并在 main 上实现
-  -> Agent B 本地非编译静态检查
-  -> Agent B commit 并 push 到 origin/main
-  -> GitHub Actions 运行 build / XCTest / smoke / 静态检查
-  -> GitHub Actions 上传未加密 ci-results 结果包
-  -> Agent C 下载结果包并核对 manifest / JUnit / 日志 / 关键文件
-      -> 不通过：退回 Agent B 在 main 上追加修复 commit
-      -> 通过：确认 origin/main 最新 run 通过，必要时补齐文档并重新验证
-  -> 人工复核进入下一轮
+用户给出目标、边界与验收标准
+  -> 当前模型读取 AGENTS / work，核对 git 状态与相关源码
+  -> work.md 记录目标、非目标、小步骤、编辑范围、风险与选测
+  -> 小步实现 + 直接相关测试 + 必要文档，实时更新工作台
+  -> 本地必要的非编译静态检查
+      -> 纯文档 / 仅触发过滤维护：静态复核，不启动业务 CI
+      -> 需要运行证据：按范围提交 main 并 push origin/main
+          -> GitHub Actions 执行相关检查，生成未加密结果包
+          -> 同一模型核对精确 SHA / run / attempt / manifest / JUnit / 实际日志
+          -> 失败：定位根因、追加相关修复、重验，不无限重试
+  -> 验收通过：写 update_log，清空 work.md 任务内容并保留空闲模板
+  -> 未完成 / 阻塞 / 云端待验收：保留 work.md 的证据、下一步和恢复条件
 ```
 
-当前制度固定使用 `main` 作为唯一上传、提交、推送和云端验证分支；不默认使用 `smalldata_test`、`develop`、`codeb/...`、候选分支或 PR 合并流。
+不设角色召唤、角色切换或提示词交接，默认不开子智能体。工作台用于防止上下文压缩遗忘，不代替源码与 git 实际状态；恢复时重新核对 diff 与云端进度，不能重复执行已完成步骤或把旧结果当成本轮证据。
 
-### 2.1 Agent X 主控循环准备态
+分支制度仍为 `main` / `origin/main` 直推，不创建候选分支或 PR，不混入用户/其他会话改动。验证按 `md/test/test.md` 的 `baseline + direct + optional` 选择，只扩大到真实依赖。当前 workflow 对纯 Markdown push 跳过业务 CI，业务 steps 仍固定整套、尚无按模块 profile；不为凑验证启动无关全量，需要精确选测时先有针对性调整 workflow 或报告限制。
 
-Agent X 是未来可由 `agentx:`、`x:` 或 `X:` 召唤的主控调度角色。Agent X 不替代 Agent A/B/C，不直接绕过实现或验收；它只接收人工总目标 X，将总目标拆成多个小轮次，并在每轮结束后基于 Agent C 的云端 artifact 验收结论决定下一步。
+默认云端编译/业务测试，用户未明确要求时不在本机 build、XCTest、smoke、fixture、`node --check` 或运行模拟器。明确要求本地 iOS 运行后仍仅使用现有 `FAC4325D` 前缀的唯一模拟器，云端不受此限制。
 
-```text
-人工给 Agent X 总目标 X
-  -> Agent X 拆分当前轮次目标、非目标、验收标准和停止条件
-  -> Agent A 阅读上下文并写当前轮次版本化提示词
-  -> Agent B 按提示词实现、非编译静态检查、commit 并 push origin/main
-  -> GitHub Actions 生成最新 run 的未加密 ci-results artifact
-  -> Agent C 下载 artifact 并核对 manifest / JUnit / 日志 / 关键结果文件
-  -> Agent X 判断：
-      -> 通过且总目标未完成：继续下一轮
-      -> 不通过且可修：退回 Agent B 在 main 追加修复 commit
-      -> 需要人工决策、权限或方向变化：暂停
-      -> 通过且总目标完成：宣布完成
-```
-
-Agent X 必须停止或暂停的情况包括：总目标已完成、连续 3 轮遇到同一阻塞、连续 2 轮没有有效 diff、CI 连续同因失败、需要账号/权限/密钥/付费服务/人工决策、工作区存在无法判断归属的冲突，或用户要求停止/改变方向。Agent X 禁止无条件无限循环，禁止跳过 Agent C 结果包复判，禁止把旧 run、旧 artifact 或本地输出冒充最新云端结果。
+连续三轮同一阻塞、连续两轮无有效进展、连续同因 CI 失败、需账号/权限/密钥/付费服务/人工决策、归属不明冲突或用户要求停止时，保留工作台并报告，不无限循环、不扩大无关范围。具体流程以 `AGENTS.md` 为准。
 
 ## 3. 当前核心执行流
 
@@ -350,8 +337,8 @@ child task/action/session ID 全部新建，actions 必须恰好是 selected act
 
 职责：
 
-- 在 `main` push 或手动触发时运行本项目重验证。
-- 生成未加密 `ci-results` 结果包，供 Agent C 下载复判。
+- 对非纯 Markdown 的 `main` push 或显式手动触发提供云端验证；测试范围遵循 `md/test/test.md`，不默认重跑无关检查。
+- 生成未加密 `ci-results` 结果包，由当前模型下载核对实际证据；当前业务 steps 仍固定整套，未提供按模块 profile。
 - 在 manifest 中记录 branch、commitSha、runId、runAttempt、workflowName、各检查 outcome 和关键日志路径。
 
 输入：
@@ -369,7 +356,7 @@ child task/action/session ID 全部新建，actions 必须恰好是 selected act
 
 禁止：
 
-- 复用带密码发布包作为 Agent C 验收包。
+- 复用带密码发布包作为验收包。
 - 把 checkout 里的旧 artifact 当成本轮云端结果。
 - 缺权限或未下载 artifact 时声称已经核对。
 
@@ -461,17 +448,19 @@ child task/action/session ID 全部新建，actions 必须恰好是 selected act
 - Browser Control metadata 只能用于手机端复核展示，不能成为执行计划来源，不能放入 raw URL、search query、HTML/page text、form fields、candidate labels、browser app name、host、allowlist 值、stdout/stderr、token、Authorization/header 或 `toolArguments`；policy diagnostic 和 retryable reason 只能是固定枚举；metadata 缺失时必须显示“metadata 待同步”，不能假定安全或已执行。
 - Accessibility signal quality metadata 只能用于手机端复核展示，不能成为执行计划来源，不能放入前台 App 名、窗口标题、控件 label/description、raw text、选择器、坐标、完整 tree、token、Authorization/header、workspace path 或 `toolArguments`；signal/evidence/coverage 只能是固定枚举，当前 `actionExecutionSupported` 必须保持 `false`。
 - Delivery Safety metadata 只能用于手机端复核展示，不能成为执行计划来源，不能放入草稿正文、paste text、target app、allowlist 值、按键原文、URL/path、联系人、token、Authorization/header 或 `toolArguments`；desktop policy diagnostic 和 retryable reason 只能是固定枚举，metadata 缺失时必须显示“metadata 待同步”，不能假定安全、已执行或已提交。
-- Agent C 验收必须基于 `origin/main` 最新 run 的未加密结果包，不能只看 Agent B 文字汇报。
+- 必需的云端验收基于本轮精确 SHA/run/attempt 的未加密结果包，不能只看绿色状态或文字汇报；远端前进后需区分本轮与最新 main。
 - 云端失败默认用 main 追加修复 commit 处理，不默认回滚或引入候选分支。
-- Agent X 只能调度 A/B/C 多轮迭代，不能代替 Agent C 宣布云端 artifact 验收通过。
+- 当前模型负责计划、实现与证据复核；必需验证未完成时保留工作台，不能宣称目标完成。
 
 ## 9. 测试映射
 
-- Planner/bridge/schema 变更：本地只做非编译静态检查，云端 xcodebuild/logic smoke/结果包验收。
-- Gateway handler 变更：本地只做非编译静态检查，云端 `node --check`、direct smoke、WebSocket smoke 和结果包验收。
-- Event reducer 变更：本地只做非编译静态检查，云端 Swift logic smoke、真实 iPhone Simulator XCTest 和 Xcode build 结果。
-- Mission Run 派生摘要或首屏任务回合 UI 变更：XCTest/Swift logic smoke 覆盖 idle、待审批、需处理、完成、阻断摘要、Approval Fast Lane 审批快车道、Mac Agent Control Snapshot 控制态势快照、Operator Strip、Loop 继续态势、Mac Agent Readiness Board 就绪看板、Mac Gateway Action Preflight Matrix 动作预检矩阵、Mac Agent Evidence Coverage Map 证据覆盖图、Mac Agent Next Step Deck 下一步候选卡组、Mac Agent Run Timeline 执行时间线、Mac Agent Continuation Gate 继续闸门、Focus Context 聚焦上下文、Review Detail Dock、Review Trail 复核路径、Approval Queue 审批队列、Payload Safety Ledger 载荷安全账本、AgentTrace handoff 状态、Artifact 证据索引、复核优先队列、复核聚焦、复核态势摘要、下一步复核行动和敏感字符串不外显；Artifact metadata、File Change Safety、Shell Command Safety、提取完整性、Browser Control、Delivery Safety、Gateway capability、Accessibility signal quality、Replay Guard 和 AgentTrace 复核摘要需覆盖 metadata 存在和缺失两种路径；云端 xcodebuild 覆盖 SwiftUI 编译。
-- 文档-only 变更：本地 `git diff --check`、workflow YAML 语法检查；云端由 `main` push 触发结果包。
+选测制度唯一入口为 `md/test/test.md`；本轮选择与命令记录在 `work.md`，不在 flow 重复维护测试全集。
+
+- 纯文档：diff、被改文档的链接/路径和规则一致性，不触发业务 CI。
+- Swift/Store/UI：云端相关用例和受影响目标编译；UI/启动变化按受影响平台取实际证据。
+- Gateway/transport：相关 JS 的云端语法、direct/WebSocket/HTTP smoke，按实际依赖联动 Swift。
+- schema、审批、receipt、allowlist 等跨层安全变化：覆盖受影响两端的合同及负向测试；说明扩测依据，不默认无关全量。
+- CI 只改触发过滤：相关 YAML 与路径语义静态核对；改实际 build/test/signing 命令才选对应运行验证。
 
 ## 10. 未来扩展点
 
@@ -481,8 +470,7 @@ child task/action/session ID 全部新建，actions 必须恰好是 selected act
 - 在 v0.66 受限可信跨 task 续接基础上继续强化多轮失败恢复、持久但可撤销的用户授权、跨进程协调和完整 artifact 复核；当前 receipt 不跨重启且不支持无人值守循环。
 - 在 v0.12 有界重连/ping 可观测性基础上，继续补完整 live Gateway 后台保活、真实心跳协议、配对和审计日志持久化。
 - UI 上继续增强 Mission Run 内的 artifact 预览、完整审批处理体验和回滚提示。
-- 配置真实 `origin` 后持续执行 main 直推和 Agent C 下载结果包复判。
-- 后续可由 `agentx:` 启动主控循环，但每轮仍必须经过 Agent A 提示词、Agent B main push 和 Agent C artifact 验收。
+- 按实际任务继续完善云端精确选测；保留 main 直推、结果包证据与默认禁止本地编译的边界。
 
 ## 11. 不允许破坏的行为
 
@@ -492,7 +480,7 @@ child task/action/session ID 全部新建，actions 必须恰好是 selected act
 - 最终发送、提交、外发消息必须停在用户确认。
 - `ClawGatewayEventStream.apply` 必须能按事件累积结果和 artifact。
 - Smoke 断言不能因为实现不方便被删除。
-- CI manifest 的 commitSha/runId/runAttempt 必须对应 Agent C 正在验收的 `origin/main` 最新 run。
+- CI manifest 的 commitSha/runId/runAttempt 必须对应本轮正在验收的精确 main run，不能以旧结果替代。
 
 v0.81 平台图标使用系统兼容的 SF Symbol，避免 Catalyst/iPad 启动日志产生 Invalid Configuration。
 

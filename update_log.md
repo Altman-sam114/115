@@ -8,22 +8,34 @@
 - 记录必须包含：版本/任务名、日期、核心变更、关键文件、验证结果、遗留事项。
 - 文档整理、目录迁移、回滚、打捞等不伪装成新版本，可写入“历史维护记录”。
 - 若核心逻辑、测试规范或项目行为变化，必须同步更新本日志。
-- 当前默认由 Agent B 在 `main` 上提交并 push 到 `origin/main` 触发云端验证；Agent C 通过下载结果包复判，不通过时退回 Agent B 追加修复 commit。
-- commit 信息格式为 `vX.Y: 简要概括本轮工作`，必要时用简短正文概括核心变更、测试结果和遗留风险。
+- 当前由同一个模型按目标自主规划、实现与证据复核；`work.md` 记录当前任务并在完成后清空。需业务验证时仍默认 main 直推云端；纯文档不启动无关 CI。
+- 业务 commit 使用 `vX.Y: 简要概括本轮工作`；流程/文档维护记录维护任务名，不虚增业务版本。
 
 ## 当前状态
 
 - 项目方向：OpenClaw 式电脑接管智能体，iPhone 作为控制台，桌面 Claw Gateway 作为执行端。
-- 当前轮次（2026-10-28）：v0.86 原生签名专项已完整通过；v0.87 实现显式认证文本 artifact 预览，待新 main 完整云端结果包。仍由单实例串行 A/B/C/X，不开子 Agent；总目标未完成，不宣称发布候选。
+- 当前轮次（2026-11-17）：v0.87 预览夹具修复通过；v0.88 工作台与选测已完成 full + workspace 云端证据闭环。最新 origin/main 为 818246d，full 基线为 e85694d；具体 run/attempt/artifact 见下方本日记录。总目标仍进行中，下一切片是显式选择结果后的有界模型规划；不宣称发布候选。
 - 最后完整通过基线：v0.86 `0360175966eb99f32d9506a17e24ef57a1f3a0c5` / run `40166272414` attempt `1`，artifact `claw-ci-v0.86-main-0360175966eb-run40166272414-attempt1` 已完整下载并复判通过（2,001,465 bytes / 4.9 MiB）：manifest/JUnit/实际日志 15 项全通过、iPhone/iPad 各 165 项，真实隔离 Keychain、native signing JSON、双平台 Release/LogicSmoke/fixture/Gateway/生产模型 HTTP 与 21 请求通过；四份 xcresult 完整，本机只读 xcresulttool summary 独立确认各 165 项零失败/跳过，两张实际 PNG 已打开且均第 1 帧就绪。Catalyst runner Metal 路径警告保留；不以 CI 成功代替真实模型质量/桌面 E2E/分发。
 - 当前 schema：`claw.computer.control.v1`。
-- 当前核心闭环：用户自然语言任务 -> `PhoneAgentPlanner` -> `ClawMobileTask` -> `ClawMobileEnvelope` -> 模拟事件流或带有界重连/ping 可观测性和进程内 task replay guard 的 WebSocket Gateway -> `ClawGatewayEvent` -> session reducer -> Mission Run / Approval Fast Lane 审批快车道 / Control Snapshot 控制态势快照 / Operator Strip / Loop 继续态势 / Mac Agent Readiness Board 就绪看板 / Mac Gateway Action Preflight Matrix 动作预检矩阵 / Mac Agent Evidence Coverage Map 证据覆盖图 / Mac Agent Next Step Deck 下一步候选卡组 / Mac Agent Run Timeline 执行时间线 / Mac Agent Continuation Gate 继续闸门 / Mac Agent Review Radar 复核雷达 / Mac Agent Handoff Brief 人工交接简报 / Focus Context 聚焦上下文 / Review Detail Dock / Review Trail 复核路径 / Approval Queue 审批队列 / Payload Safety Ledger 载荷安全账本 / Artifact 证据索引 / 复核态势摘要 / 复核优先队列 / 复核聚焦详情 / Live Gateway 连接健康 / Artifact metadata 复核摘要 / 文件变更安全复核摘要 / Shell 命令安全复核摘要 / 提取完整性复核摘要 / 浏览器控制计划和策略诊断复核摘要 / 草稿最终提交安全和桌面策略诊断复核摘要 / Gateway 能力复核摘要 / Accessibility 信号质量复核摘要 / Replay Guard 复核摘要 / AgentTrace handoff 复核 UI / iPad 多栏工作台展示和审批。v0.66 工作区实现进一步加入父 safe decision -> 短时单次 receipt -> 显式 draft/queue/approve/freeze/send -> 全新 child selected action + `runAgentLoop` 的受限跨 task 续接；v0.71 在同一闸门上加入 `extractData` 的 goal/outputPath typed editor，固定 schema/source/completeness 与 exact-key/byte/path 校验；v0.72 在同一 presentation/store 边界加入固定优先级 Smart Operator Action Rail，历史 v0.72 `origin/main` commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 已由 run `32631022162` attempt `1` 的 Agent C artifact 复判通过。
-- 当前 Smart Operator Action Rail：从既有 continuation/primary/resume/review metadata 按固定优先级派生单一用户显式入口；compact 与 regular 共享 summary/view/dispatcher，stale 或 scope mismatch 返回 disabled/none，不新增 Gateway action 或协议字段。历史 v0.72 `origin/main` commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 对应 run `32631022162` attempt `1`，artifact `claw-ci-v0.2-main-bcf87c8c50f7-run32631022162-attempt1` 已由 Agent C 复判通过。
+- 当前核心闭环：用户自然语言任务 -> `PhoneAgentPlanner` -> `ClawMobileTask` -> `ClawMobileEnvelope` -> 模拟事件流或带有界重连/ping 可观测性和进程内 task replay guard 的 WebSocket Gateway -> `ClawGatewayEvent` -> session reducer -> Mission Run / Approval Fast Lane 审批快车道 / Control Snapshot 控制态势快照 / Operator Strip / Loop 继续态势 / Mac Agent Readiness Board 就绪看板 / Mac Gateway Action Preflight Matrix 动作预检矩阵 / Mac Agent Evidence Coverage Map 证据覆盖图 / Mac Agent Next Step Deck 下一步候选卡组 / Mac Agent Run Timeline 执行时间线 / Mac Agent Continuation Gate 继续闸门 / Mac Agent Review Radar 复核雷达 / Mac Agent Handoff Brief 人工交接简报 / Focus Context 聚焦上下文 / Review Detail Dock / Review Trail 复核路径 / Approval Queue 审批队列 / Payload Safety Ledger 载荷安全账本 / Artifact 证据索引 / 复核态势摘要 / 复核优先队列 / 复核聚焦详情 / Live Gateway 连接健康 / Artifact metadata 复核摘要 / 文件变更安全复核摘要 / Shell 命令安全复核摘要 / 提取完整性复核摘要 / 浏览器控制计划和策略诊断复核摘要 / 草稿最终提交安全和桌面策略诊断复核摘要 / Gateway 能力复核摘要 / Accessibility 信号质量复核摘要 / Replay Guard 复核摘要 / AgentTrace handoff 复核 UI / iPad 多栏工作台展示和审批。v0.66 工作区实现进一步加入父 safe decision -> 短时单次 receipt -> 显式 draft/queue/approve/freeze/send -> 全新 child selected action + `runAgentLoop` 的受限跨 task 续接；v0.71 在同一闸门上加入 `extractData` 的 goal/outputPath typed editor，固定 schema/source/completeness 与 exact-key/byte/path 校验；v0.72 在同一 presentation/store 边界加入固定优先级 Smart Operator Action Rail，历史 v0.72 `origin/main` commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 已由 run `32631022162` attempt `1` 的 artifact 复核通过。
+- 当前 Smart Operator Action Rail：从既有 continuation/primary/resume/review metadata 按固定优先级派生单一用户显式入口；compact 与 regular 共享 summary/view/dispatcher，stale 或 scope mismatch 返回 disabled/none，不新增 Gateway action 或协议字段。历史 v0.72 `origin/main` commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 对应 run `32631022162` attempt `1`，artifact `claw-ci-v0.2-main-bcf87c8c50f7-run32631022162-attempt1` 已复核通过。
 - 当前 Gateway 能力：进程内 task replay guard、session-start 能力快照 `auditLog`、屏幕观察 dry-run/截图/窗口元数据/带 signal quality metadata 的受控 Accessibility 摘要策略、浏览器 HTML/URL trace、带 metadata-only 计划复核和 policy diagnostics 的浏览器打开/搜索计划、workspace 文件写入与 metadata-only 文件变更安全复核、Shell 仅结构化 `toolArguments` 来源、dry-run、裸 executable allowlist 执行、同名路径/顶层 alias/来源冲突阻断与 metadata-only Shell 命令安全复核、带 metadata-only 完整性复核的结构化提取、带 metadata-only 草稿/最终提交安全复核和桌面策略诊断的 messageDraft/桌面 App 审批闸门、带 readiness/checklist/risk/stop/handoff status、mac 证据质量分层、推荐动作 envelope 交集和安全 metadata 的 `runAgentLoop`/`agentTrace`。
-- 当前协作闭环：默认 `main` 直推，GitHub Actions 生成未加密 `ci-results` 结果包，Agent C 下载并核对 manifest/JUnit/日志后验收。
+- 当前迭代闭环：目标 -> `work.md` 小步计划与实现 -> 必要静态检查 -> 按相关范围进行云端验证并自行核对结果包 -> 日志收口与清空工作台。业务分支仍为 `main`；纯 Markdown push 过滤已在工作区配置，业务 workflow 尚无模块 profile，不默认启动无关全量。
 - 当前主要遗留：v0.66 完整负向/action/六种 kind/UI 对称测试矩阵、v0.67 最新云端 artifact 验收与 `manageFiles` 编辑器完整 LogicSmoke/负向覆盖、完整 macOS Accessibility bridge、Playwright/browser-use 兼容控制器、跨重启/跨进程多轮状态、live Gateway 后台保活/真实心跳协议/配对、完整 artifact 内容复核体验。
 
 ## 历史记录
+
+以下保留各版本当时的角色名称、旧提示词与验证制度作为历史证据，不作为当前流程指令。当前规则以 `AGENTS.md`、`work.md` 与 `md/test/test.md` 为准。
+
+### 流程维护 / 单模型目标驱动迭代
+日期：2026-10-28（不新增业务版本）
+
+- 按用户要求取消活动规范中的角色召唤、身份前缀、规划/实现/验收交接和每轮版本化提示词；同一个模型自行理解目标、小步实现、选测和核对证据，默认不开子智能体。参考 aitrans 的稳定入口/当前任务/历史分离方式，不采用其分支或本地编译规则，参考项目未修改。
+- 新增根目录 `work.md`：开始任务先记录目标/边界/验收/步骤/编辑范围/选测，步骤或方案、提交与云端状态变化时及时更新；压缩/中断后从工作台与真实 diff 恢复。完成后结论移入本日志并清空任务内容，未完成/阻塞/待云端验收时不提前清空。
+- `md/test/test.md` 改为 `baseline + direct + optional` 及改动/依赖选测制度，禁止无关全量 CI；保留默认云端编译/业务测试，只有用户明确要求才本地验证，本地 iOS 仍限制唯一 `FAC4325D` 前缀模拟器。旧测试细则移到 `md/test/archive/2026-10-28-test-legacy.md`，正文逐字保留，旧角色和固定全量制度明确退役，不删业务断言或冒称原有缺口已覆盖。
+- 同步 `AGENTS.md`、`README.md`、flow/flowchart、历史 prompt 入口、发布清单和协议中的验收称谓；保留 main/origin/main、授权账号、审批/allowlist/workspace、结构化参数及结果包审计边界。`.github/workflows/ci-results.yml` 只增加 `**/*.md` push 忽略规则，保留手动入口，业务 steps/打包/失败门槛完全未改。
+- 验证：`git diff --check` 返回 0；Ruby YAML 解析及事件/分支/过滤配置静态核对通过，并与 HEAD 比较确认业务 workflow 不变；`python3` 文档静态检查通过（11 份文档、12 个本地 Markdown 链接、代码围栏、活动角色残留和历史细则原文完整性）。初次扫描发现当前日志摘要两处旧角色名称，已修正后重跑通过。系统 Ruby 提示既有 PATH 可写目录警告，未影响解析，未做无关环境修改。
+- 范围与遗留：工作区基线为 `main` / `02b8b024422be26cd2fbaaaec40f39d6808f3803`；本轮未提交/推送、未手动 dispatch、无新 run/attempt/artifact，避免触发与流程维护无关的全量业务 CI。未运行本地 build/XCTest/Swift/Gateway smoke/fixture/node syntax 或模拟器；不改变 v0.87 待业务验收状态。现有业务 workflow 尚无按模块 profile，规范已如实写明：需要细分时先针对性适配或报告限制，不得默认启动无关全量。用户原有工程签名、xcuserdata 和五份旧提示词未改动。
 
 ### v0.87 / 受控执行结果文本预览
 日期：2026-10-28

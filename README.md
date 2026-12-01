@@ -92,9 +92,9 @@ v0.77 修复 readiness base64url nonce 的 Swift/Gateway 字符集不一致：�
 
 v0.63 起，Mission Run 先锁定当前最新 task，再只接受 `taskID` 匹配的 Gateway session、live request 和 events；新任务尚未发送时不会继承旧任务的结果、artifact、复核摘要或连接健康。iPhone compact 与 iPad/mac 多栏工作台共享的复核聚焦同时绑定当前 task/session scope，task 转 session 或切换 Mission 后旧聚焦会失效并恢复全量详情，提示用户重新选择，且不会显示 scope UUID。
 
-v0.64 起，桌面 Gateway 在 approval/envelope allowlist 之后再执行固定 handler gate。固定支持集合仅包含 `runAgentLoop`、`observeScreen`、`controlBrowser`、`manageFiles`、`runShellCommand`、`extractData`、`operateDesktopApp`、`composeMessage` 和 `composeEmail`；schema 已知但没有 Node handler 的 action 即使被 envelope 允许，也只能产生不可重试的 `actionFailed` 和 action-bound、redacted、metadata-only `auditLog`，不得进入 generic success、业务 handler、业务 artifact 或外部副作用。schema 未知的 action kind 会在任务 session、action-bound event 或 artifact 前以固定、不可重试的 `unsupported_action_kind` 拒绝；WebSocket 只返回无 action identity 的 envelope error event，避免向 Swift 闭合枚举回传不可解码值。Swift Gateway fixture 使用同一合同；完整 direct/WebSocket smoke、fixture self-test 和 Xcode build 只在 GitHub Actions 云端执行并由 Agent C 下载结果包复判。
+v0.64 起，桌面 Gateway 在 approval/envelope allowlist 之后再执行固定 handler gate。固定支持集合仅包含 `runAgentLoop`、`observeScreen`、`controlBrowser`、`manageFiles`、`runShellCommand`、`extractData`、`operateDesktopApp`、`composeMessage` 和 `composeEmail`；schema 已知但没有 Node handler 的 action 即使被 envelope 允许，也只能产生不可重试的 `actionFailed` 和 action-bound、redacted、metadata-only `auditLog`，不得进入 generic success、业务 handler、业务 artifact 或外部副作用。schema 未知的 action kind 会在任务 session、action-bound event 或 artifact 前以固定、不可重试的 `unsupported_action_kind` 拒绝；WebSocket 只返回无 action identity 的 envelope error event，避免向 Swift 闭合枚举回传不可解码值。Swift Gateway fixture 使用同一合同；完整 direct/WebSocket smoke、fixture self-test 和 Xcode build 只在 GitHub Actions 云端执行并核对结果包。
 
-v0.67 起，可信跨任务续接为选中的 `manageFiles` action 增加受限结构化参数编辑器。可编辑字段严格固定为 `operation=writeText`、`workspaceOnly=true`、`writePath` 和 `writeText`；Store typed API 复用 continuation validator，要求非空 workspace 相对路径（拒绝绝对路径、`~` 和包含 `..` 的路径段）、非空正文，并限制每个字符串值为不超过 4096 个 UTF-8 bytes。非法输入保持 `readyForInput`，只返回固定脱敏提示，不得入队、创建 child、审批或冻结 envelope；只有带有效 receipt 的 safe-without-approval 草稿在合法输入后才转为 `readyForApproval`。approval-required/destructive 的 `manageFiles` 草稿即使参数合法也保持 `needsApproval`，不签发 receipt、不入队、不创建 child，但仍可在草稿阶段继续编辑。显式入队后生成 `[manageFiles, runAgentLoop]` child，入队和审批冻结后编辑器锁定。compact iPhone 与 regular iPad/mac 复用同一 presentation summary、编辑视图和 typed API；用户当前填写的路径/正文只用于结构化参数复核，不复制到 auditLog、artifact metadata 或 CI 摘要，raw receipt、token、父 payload、Gateway 绝对路径和任意 metadata 仍按既有 redaction 规则省略。v0.67 的 Swift、XCTest、LogicSmoke、UI 和文档改动只提交到 `main` 后交给 GitHub Actions；Agent C 必须用最新 `origin/main` run 下载并核对 manifest、JUnit/摘要、主日志、XCTest、Swift logic smoke、fixture、direct/WebSocket smoke 和 Xcode build artifact，不能用本地编译或 smoke 代替。
+v0.67 起，可信跨任务续接为选中的 `manageFiles` action 增加受限结构化参数编辑器。可编辑字段严格固定为 `operation=writeText`、`workspaceOnly=true`、`writePath` 和 `writeText`；Store typed API 复用 continuation validator，要求非空 workspace 相对路径（拒绝绝对路径、`~` 和包含 `..` 的路径段）、非空正文，并限制每个字符串值为不超过 4096 个 UTF-8 bytes。非法输入保持 `readyForInput`，只返回固定脱敏提示，不得入队、创建 child、审批或冻结 envelope；只有带有效 receipt 的 safe-without-approval 草稿在合法输入后才转为 `readyForApproval`。approval-required/destructive 的 `manageFiles` 草稿即使参数合法也保持 `needsApproval`，不签发 receipt、不入队、不创建 child，但仍可在草稿阶段继续编辑。显式入队后生成 `[manageFiles, runAgentLoop]` child，入队和审批冻结后编辑器锁定。compact iPhone 与 regular iPad/mac 复用同一 presentation summary、编辑视图和 typed API；用户当前填写的路径/正文只用于结构化参数复核，不复制到 auditLog、artifact metadata 或 CI 摘要，raw receipt、token、父 payload、Gateway 绝对路径和任意 metadata 仍按既有 redaction 规则省略。v0.67 的 Swift、XCTest、LogicSmoke、UI 和文档改动只提交到 `main` 后交给 GitHub Actions；验收须用本轮 `origin/main` run 下载并核对 manifest、JUnit/摘要、主日志、XCTest、Swift logic smoke、fixture、direct/WebSocket smoke 和 Xcode build artifact，不能用本地编译或 smoke 代替。
 
 v0.68 起，普通 Gateway 首次 dispatch 增加统一 `Dispatch Preflight`：基础 schema/token 校验后、replay cache、workspace、`gatewayConnected`、能力快照 audit artifact、action event 和 handler 之前，普通任务只接受 `task.status=sent`。缺失、未知、`waitingForApproval`、`queued`、`blocked`、`draft`、`readyToSend`、`approvedFrozen` 和 `complete` 均固定 fail closed；allowlist 未允许或显式 `blocked` 的 action 仍保留既有逐 action policy skip。allowlisted 敏感 Gateway action 必须同时满足 Gateway 敏感审批、审计开关、`auditRequired` 和 `userConfirmation`/`gatewayApproval` 合同，不能以 `automatic` 伪造发送。失败只返回无 action identity、不可重试、无敏感回显的 envelope error，不创建 workspace/replay record、不写 artifact、不执行 handler；带 lineage 的 continuation 仍独立使用 `readyToSend + receipt`、lineage 和单次消费合同。相关 Gateway、fixture、direct/WebSocket smoke 和文档只在 push 后由云端验证。
 
@@ -102,25 +102,30 @@ v0.69 起，regular iPad/宽屏工作台的右侧 Review Detail Dock 就地显�
 
 v0.70 起，Mission Run 和 regular Review Detail Dock 复用同一 metadata-only Gateway 配对诊断与显式恢复意图视图。诊断分开显示本地 endpoint/token 是否可尝试 live、当前 task/session 是否收到匹配 Gateway ack、失败、模拟回退、完成和 stale/mismatch；token 只显示短指纹，不能把配置或 ping 当成持久配对证明。用户点击“记录恢复意图”只在内存记录绑定当前 task/session/request/profile/session revision/continuation 状态的人工意图，不发送网络、不自动重试、审批、queue/freeze/send、消费或刷新 receipt；scope 或配置变化会 fail closed。该切片不新增 Gateway handshake、协议字段、持久 secret、后台保活、静默恢复或原生 macOS/Mac Catalyst target。
 
-v0.72 起，compact iPhone Mission Run 与 regular iPad/宽屏 Review Detail Dock 共享 Smart Operator Action Rail 的 summary、view 和 stale-safe dispatcher。Rail 只按固定优先级从既有 continuation draft、Mission primary action、resume intent 和 review focus metadata 中选择一个用户显式入口：不会自动执行 Gateway、queue、approve、freeze、send、retry 或刷新 receipt；continuation、普通 Mission action、恢复意图和 focusReview 继续复用既有 Store/审批闸门。渲染时会核对当前 command digest、task/session/Mission scope、phase/primary、continuation 安全摘要、resume binding digest 和 review kind；变化后 fail closed。标题、guidance、VoiceOver hint 只展示固定脱敏文案，控件最小 44pt；本轮不新增 action、event、artifact、schema、WebSocket 字段，也不新增原生 macOS/Mac Catalyst target。历史 v0.72 `origin/main` commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 的 run `32631022162` attempt `1` 已由 Agent C 下载 artifact 并复判通过。
+v0.72 起，compact iPhone Mission Run 与 regular iPad/宽屏 Review Detail Dock 共享 Smart Operator Action Rail 的 summary、view 和 stale-safe dispatcher。Rail 只按固定优先级从既有 continuation draft、Mission primary action、resume intent 和 review focus metadata 中选择一个用户显式入口：不会自动执行 Gateway、queue、approve、freeze、send、retry 或刷新 receipt；continuation、普通 Mission action、恢复意图和 focusReview 继续复用既有 Store/审批闸门。渲染时会核对当前 command digest、task/session/Mission scope、phase/primary、continuation 安全摘要、resume binding digest 和 review kind；变化后 fail closed。标题、guidance、VoiceOver hint 只展示固定脱敏文案，控件最小 44pt；本轮不新增 action、event、artifact、schema、WebSocket 字段，也不新增原生 macOS/Mac Catalyst target。历史 v0.72 `origin/main` commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 的 run `32631022162` attempt `1` 已下载 artifact 并复判通过。
 
-后续 Codex/Agent 接力开发必须先读 `AGENTS.md`。项目已建立“人工目标 -> Agent A 设计提示词 -> Agent B 在 main 上实现并推送 -> GitHub Actions 云端验证 -> Agent C 下载结果包复判 -> 人工复核 -> 下一轮”的迭代工作流，并准备支持未来由 Agent X 主控多轮调度 A/B/C。核心记忆和规范分布在 `AGENTS.md`、`update_log.md`、`md/test/test.md`、`md/flow/flow.md`、`md/flow/flowchart.md` 和 `md/prompt/`。
+后续开发先读 [`AGENTS.md`](AGENTS.md) 与 [`work.md`](work.md)，再按目标定位相关源码与规范，不必通读历史提示词。
 
-## 协作与云端验证
+## 迭代与云端验证
 
-当前协作制度固定以 `main` 作为上传、提交、推送和云端验证分支。Agent B 默认只做必要的非编译静态检查后提交并 push 到 `origin/main`；从 2026-07-07 起，默认禁止本地编译、本地 build、本地 xcodebuild、本地 Swift logic smoke、本地 Gateway smoke 和本地 `node --check`。`.github/workflows/ci-results.yml` 负责运行 Claw build、Swift logic smoke、Swift Gateway fixture 编译入口、Gateway smoke 和静态检查，并上传未加密 `ci-results` 结果包。Agent C 必须用 GitHub CLI 下载结果包，核对 manifest、JUnit/摘要、主日志和关键结果文件后再验收。
+同一个模型直接按目标规划、开发、自查和验收，默认不开子智能体，不要求角色前缀、提示词交接或角色切换。当前计划、步骤、编辑范围、验证选择、阻塞与下一步实时记录在根目录 `work.md`；上下文压缩或中断后先读工作台并核对实际 diff。完成后把结论写入 `update_log.md`，清空任务内容并保留空闲模板；未完成或云端待验收时不提前清空。
 
-角色召唤约定：`agenta`/`a:`/`A:` 召唤 Agent A，`agentb`/`b:`/`B:` 召唤 Agent B，`agentc`/`c:`/`C:` 召唤 Agent C，`agentx`/`x:`/`X:` 召唤 Agent X。Agent X 用于围绕总目标主控多轮迭代，不直接替代 A/B/C，而是调度 A -> B -> C 并根据 Agent C artifact 验收结论决定继续、退回、暂停或完成。没有角色前缀时按普通 Codex 任务处理。
+保留 `main` / `origin/main` 直推制度，按本轮范围提交；不照搬参考项目的分支与本地编译规则。除用户明确要求外，编译、XCTest、Swift/Gateway smoke、fixture 和 `node --check` 均在云端执行，本地只做必要的非编译静态检查。明确要求本地 iOS 编译/运行时，只能用现有 UDID 以 `FAC4325D` 开头的唯一模拟器，不能创建其他设备；云端不受此限制。
+
+按 [`md/test/test.md`](md/test/test.md) 为本轮选择 `baseline + direct + optional`，不默认跑全套或无关 CI。纯 Markdown push 由 workflow 路径过滤跳过业务 CI；CI 配置只改过滤规则时先做 YAML/路径语义静态复核。现有业务 workflow 仍是固定整套，尚无按模块 profile；需要更细选择时先做针对性改造或报告限制，不宣称已支持自动选测。
+
+需要云端验证时，当前模型用 `Altman-sam114` 自行核对精确 SHA/run/attempt，下载必要未加密结果包并检查 manifest、JUnit/摘要、实际日志和相关结果文件。结果只证明实际验证范围，不把旧 artifact、模拟或未运行项当成通过。历史提示词与旧版分工只作参考，不再作为当前执行门槛。
 
 ## 内容
 
-- `AGENTS.md`：项目入口记忆、基本规则、Agent A/B/C/X 工作流和交付要求。
+- `AGENTS.md`：稳定项目事实、安全边界、目标驱动迭代与交付规则。
+- `work.md`：当前任务计划、进度、编辑记录、验证证据和恢复入口；完成后清空任务内容。
 - `update_log.md`：版本更新记录、关键决策、完成事项和遗留问题。
-- `md/prompt/`：Agent A 每轮写给 Agent B 的版本化实现提示词。
-- `md/test/test.md`：测试规范、测试分层、命令、触发条件和当前基线。
+- `md/prompt/`：历史实现提示词，仅按需参考，不再每轮生成。
+- `md/test/test.md`：按改动选测、默认云端执行、结果包验收与未运行项说明。
 - `md/flow/flow.md`：项目当前核心逻辑、数据流、执行流和架构边界。
-- `md/flow/flowchart.md`：核心逻辑和 Agent 迭代流程的 Mermaid 图。
-- `.github/workflows/ci-results.yml`：main push 和手动触发的云端重验证 workflow，会上传 Agent C 可下载复判的未加密结果包。
+- `md/flow/flowchart.md`：核心逻辑和目标驱动迭代的 Mermaid 图。
+- `.github/workflows/ci-results.yml`：非纯 Markdown 的 main push / 显式手动云端验证入口，生成未加密结果包。
 - `Claw.xcodeproj`：可用 Xcode 打开的 iOS 工程，target 名暂未重命名。
 - `Claw/Core/ClawModels.swift`：Agent 能力、模型 manifest、artifact 校验、自动化通道、Claw action schema 和聊天数据模型。
 - `Claw/Services/ClawStore.swift`：App 状态、能力库、策略上下文、电脑接管规划器、Claw envelope、live gateway 请求和事件流。
@@ -250,7 +255,7 @@ v0.71 为 `extractData` continuation 增加与 `manageFiles` 对称的 typed edi
 
 v0.73 增加用户显式、单次、有界的 Live Gateway transport probe。compact iPhone Mission Run 与 regular iPad/宽屏 Review Detail Dock 共享同一 health strip、summary 和 Store API；合法 `ws://`/`wss://` 配置下只打开独立 WebSocket、发送一次 control-frame ping 并关闭 socket，不发送 JSON envelope/application message，不进入 Gateway session/action/event/artifact，也不触发模拟 fallback、审批、发送或 receipt。`transportReachable` 只表示 transport 可达，不表示已配对、已授权、已收到 Gateway ack、可执行电脑动作或任务成功。probe 使用局部 metadata-only summary、固定脱敏诊断和 task/session/profile/continuation/generation stale guard；不实现后台保活、自动重试、配对协议或原生 macOS target。
 
-Agent C 退回后的 v0.73 追加修复补齐了缺失/非法配置零调用、connect/ping/timeout/cancel 固定诊断、fake call/ping/application/body/close 计数、重复/in-flight 和完整 scope binding stale 矩阵，以及 probe 前后 live health、session/event/artifact、任务、envelope、approval/frozen、receipt、review focus 和 Smart Rail 快照不变断言。UI 仍只保留一套共享 view/summary/dispatcher、固定 title/icon、44pt 和 transport-only VoiceOver hint。最终修复 commit `11b8d7e6122549498bdfc35c96c7d2a810421825` 对应 run `32637596878` attempt `1`，artifact `claw-ci-v0.2-main-11b8d7e61225-run32637596878-attempt1` 已由 Agent C 核对并通过。
+云端验收退回后的 v0.73 追加修复补齐了缺失/非法配置零调用、connect/ping/timeout/cancel 固定诊断、fake call/ping/application/body/close 计数、重复/in-flight 和完整 scope binding stale 矩阵，以及 probe 前后 live health、session/event/artifact、任务、envelope、approval/frozen、receipt、review focus 和 Smart Rail 快照不变断言。UI 仍只保留一套共享 view/summary/dispatcher、固定 title/icon、44pt 和 transport-only VoiceOver hint。最终修复 commit `11b8d7e6122549498bdfc35c96c7d2a810421825` 对应 run `32637596878` attempt `1`，artifact `claw-ci-v0.2-main-11b8d7e61225-run32637596878-attempt1` 已核对并通过。
 
 v0.74 增加最新一份**版本化 metadata-only 本机 Mission Run 交接快照**。生产 App 把严格白名单的 phase/status/计数/固定布尔值/有限 transport 观察写入 Application Support 单文件；XCTest/LogicSmoke 默认使用 disabled 或 in-memory store。App 重启后只载入只读的“上次 Mission 交接摘要”，不会恢复 task、session、event、artifact、receipt、审批、review focus、Smart Operator Rail 或任何可执行 binding；当前 Mission 仍从空内存状态开始。compact iPhone 与 regular iPad/宽屏 Review Detail Dock 复用同一 summary/view/API，清除按钮只清理本机快照并明确不恢复发送。checkpoint 不进入 `claw.computer.control.v1`、不经过 Gateway、不代表 pairing/授权/当前连接，也不实现后台保活、自动保存重试、原生 macOS 或桌面控制器。
 
@@ -262,9 +267,11 @@ v0.76 增加 AgentTrace 证据交接包。它只从现有 `agentTrace` 的已校
 
 ## 运行
 
-打开 `Claw.xcodeproj`，选择 `Claw` scheme，在 iPhone 模拟器或真机运行。默认协作验证不在本机跑命令行编译、XCTest 或 smoke；命令行 build、真实 iPhone Simulator XCTest、Swift logic smoke、Gateway smoke 和 `node --check` 统一由 GitHub Actions workflow 执行。结果包始终保留 `xctest.log`（包含 simulator discovery 错误）；XCTest 成功时必须同时包含 `ClawTests.xcresult`，否则 packaging 失败。结果包还包含 manifest、JUnit、`xcodebuild.log` 和各 smoke 日志，并由 Agent C 下载复判。
+工程为 `Claw.xcodeproj`，scheme 为 `Claw`。默认不在本机编译或启动模拟器；按测试规范选择必要的云端 build、XCTest 和 smoke，并自行核对结果包。用户明确要求本地运行时，遵守唯一模拟器限制。现有 workflow 的 XCTest 成功必须有 `xctest.log` 与 `ClawTests.xcresult`，其他选中检查也必须有对应实际日志和证据，不能只看 workflow 绿色状态。
 
-## 完成情况
+## 历史完成记录
+
+以下为原有版本记录，含已停用的角色名称和当时的全量验收范围；不作为当前迭代/选测指令，后续历史统一记入 `update_log.md`。
 
 - 2026-08-23：v0.72 Mac/iPad Smart Operator Action Rail 已加入固定 continuation/primary/resume/focus 优先级、compact/regular 共享 summary/view/dispatcher、stale guard、focus 无副作用、脱敏文案和 44pt/VoiceOver 入口。首次实现 commit `a73739b2c63aab22addfc51fc9c00d40f12189f3` 的 run `32630438110` 仅因 LogicSmoke 断言极性失败；修复 commit `bcf87c8c50f70d3d4157ec41a83333e62cd1ecdc` 的 run `32631022162` attempt `1` 通过，artifact `claw-ci-v0.2-main-bcf87c8c50f7-run32631022162-attempt1` 已由 Agent C 核对 manifest、JUnit、LogicSmoke、XCTest、Gateway fixture/direct/WebSocket 和 Xcode build 后复判通过。
 - 2026-08-23：v0.71 ExtractData Continuation Typed Editor 已加入 `extractData` 的 goal/outputPath typed editor、固定策略校验、safe/approval-gated/locked 状态覆盖、Swift LogicSmoke/XCTest 和同步文档。仅执行本地非编译静态检查；`origin/main` commit `26e02061e0e73082a04c7d0377b7eb135e8e16b2` 的 GitHub Actions run `32628660909` attempt `1` 通过，artifact `claw-ci-v0.2-main-26e02061e0e7-run32628660909-attempt1` 已由 Agent C 下载核对 manifest、JUnit、XCTest、LogicSmoke、Gateway fixture/direct/WebSocket smoke 和 Xcode build 后复判通过。

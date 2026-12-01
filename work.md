@@ -1,49 +1,34 @@
 # 当前任务工作台
 
-状态：总目标 active；v0.87/v0.88 已收口。当前 v0.89 有界证据规划已完成方案核对，开始实现；用户本轮明确授权持续多开子代理。
+状态：**已按用户要求暂停**（2026-11-17）。子代理已停止；不再实现、提交或推送。已触发的云端运行保留，恢复时先查实际状态。
 
-## 目标与验收
+## 当前交接
 
-- 目标：用户明确选择一份已读取的 Live 文本结果后，让已配置的电脑模型依据该结果制定下一步计划，推进真实结果→AI 规划→人工复核闭环。
-- 非目标：不自动上传结果、不读任意路径、不自动执行或审批、不新增 action/artifact、不下载模型权重、不本地编译、不改 aitrans。
-- 并行策略：按用户最新要求，3个子代理分别负责后端、Swift回归、生产HTTP集成，主代理统一客户端和验收。
-- 验收：客户端仅当前 clean/live/唯一 selection/已读快照可请求；Gateway 从内存注册表核对身份+digest，有界 8 KiB，不截断，过期/超限/伪造必须拒绝且不联系模型；固定模型 system contract 与 typed proposal/审批保留；关闭预览或 scope 变化使在途结果失效。同步协议、flow 与直接负向回归，并用新精确 SHA 云端结果包验收。
-- 风险：提示词隔离不等于已证明防提示注入；本轮模型 stub 合同不能证明真实模型质量。生产签名/桌面 E2E/实际键盘和 VoiceOver 仍须专项。
+- 总目标仍是 Mac/iPad 发布级电脑智能体，尚未完成。用户后来明确要求“持续多开子代理加速”，覆盖本会话最初不开子代理的偏好；本轮用了3个并行子代理。
+- 分支 `main`，已推送 `cf048e2e8fe1e8170e3f42e5b66231c3cfb5e726`（v0.89）。
+- 已实现：用户选中已读取的 Live 结果后明确请求 AI 规划；客户端仅传 task/artifact ID + SHA256，Gateway 从不可变内存快照取1..8192字节内容；固定模式区分目标文字与证据，保留参数复核/审批，处理取消、旧响应和请求归属。协议/flow/测试说明已同步。
+- 已提交回归：新增11项 XCTest，预期每设备总186；Node 身份/摘要/容量/TTL/错误矩阵，以及真实 writer→生产 Swift preview/planning HTTP→模型 stub。只证明合同与 I/O，不等于真实模型质量、桌面 E2E 或实际 UI 点击验收。
 
-## 基线与本轮编辑记录
+## 云端与验证
 
-- main / origin/main = 818246d865e4d56ab8c9dbe2bce2c2b1b7239cd4。
-- 已验收最新展示范围：run 44082644085 attempt 1 / claw-ci-v0.88-main-818246d865e4-run44082644085-attempt1，1,442,383 bytes。selection/manifest/JUnit/logs 一致为 9 selected success + 7 explicit skipped，双设备各 9 passed/0 failed/0 skipped；xcresult 只读解码一致，原生签名和双 PNG 实际复核，ready 均 2。缓存 /private/tmp/claw-review-44082644085。
-- full 基线 e85694d / run 44077364459 attempt 1 / claw-ci-v0.88-main-e85694d7332a-run44077364459-attempt1，1,989,048 bytes；16 项和双设备各 175 passed/0 failed/0 skipped，实际看图与签名通过。详情在 update_log.md。
-- 用户遗留：AGENTS/README/flow/test/protocol/release/log/prompt 流程维护、workflow paths-ignore、DEVELOPMENT_TEAM、xcuserdata、历史未跟踪文档；不提交这些旧改动，不 stash/覆盖/回滚。
-- 本会话收尾文档的本地新增：本文件、update_log.md 的本日结论与当前状态、Docs/release-readiness.md 的本日更新。尚未提交/推送，避免纯文档触发远端现有业务 CI（paths-ignore 为用户未提交改动）。下一轮暂存只取本轮 hunks。
-- v0.89 预计编辑：ClawModelPlanning.swift、ClawStore.swift、ClawArtifactPreviewView.swift、PhoneAgentView.swift、PhoneAgentCommandPanel.swift（导航/计划ID归属）、claw-model-planner.mjs、Gateway 的 planning registry 注入、直接相关 Swift/Node 测试与协议/flow/日志；如需修改其他文件先记录原因。
+- run `44098056351`，attempt `1`，SHA 为上述 `cf048e2...`。暂停交接时查询仍 `in_progress`，artifact 尚未生成；**v0.89 未验收**。
+- 恢复时先确认 `gh auth status` 为 `Altman-sam114`，查询同一 run；不要因等待中断重启测试。产物生成后先看大小，仅下载必要结果包至 `/private/tmp/claw-review-44098056351/`，核对 SHA/main/run/attempt、manifest/JUnit/日志、两端186项及新增11项、xcresult/签名和实际截图。
+- 本地已做 `git diff --check`、workflow YAML解析、文档路径和静态用例计数；未本地编译/运行任何业务测试。
+- 已验收基线：v0.88 full `e85694d` / run `44077364459` attempt1（16项、两端各175）；其后纯展示 `818246d` / run `44082644085` attempt1（9项选中成功、7项明确skipped，两端各9）。历史详细artifact见 `update_log.md`。
 
-## 计划与进度
+## 未提交内容与恢复顺序
 
-- [x] 识别当前模型只有 command 输入、已有 preview 内存快照和身份/scope 保护；对照真实源码拟定方案。
-- [x] 已重读规范/状态/源码，fetch 后 main 与 origin/main 同步；Altman-sam114 active。当前新增并行：后端三文件、Swift XCTest 两文件、生产 HTTP fixture 两文件；主代理负责 Core/Store/UI/文档。各代理不提交/不本地业务测试，根代理统一验收。
-- [x] 定义可选 evidence 引用（task/artifact ID + SHA-256，不带原始正文/任意 path），保持无 evidence 请求兼容。
-- [x] Gateway 用既有 ArtifactPreviewRegistry 查不可变快照、校验 digest/8 KiB，模型仅接收 command + 不可信 evidence 内容，不接收凭据/路径/原始身份；错误只固定诊断。
-- [x] Store 仅接受当前已读 Live selection，捕获 preview generation；取消/关闭/任务/配置变化丢弃在途结果，保留已有参数复核和审批。
-- [x] UI 提供明确的“把此结果交给电脑模型制定下一步计划”动作，保留内容不自动交给模型的边界；反馈超限/过期/等待/失败/取消。
-- [x] 子代理完成后端矩阵、11 个新增 XCTest（预期186）、生产 Swift HTTP→Gateway writer snapshot→模型 stub 正负链路；只读交叉复核发现 UI 旧请求冒领替代计划ID和普通规划进度误归属风险，已改本次planID返回与isPlanning(using:)归属；模型固定模式区分普通目标原文和注册快照，避免JSON外观冒充已选证据。补断言；根代理另发现客户端strict JSON错误被误映射422，已修为400并新增原始JSON/UTF8/413与provider422回归，预计29个模型夹具请求。未削弱安全门槛。
-- [x] 已同步协议/flow/测试说明；git diff --check 与 workflow YAML 解析通过；只暂存本轮 hunks，保留用户原 paths-ignore/签名与流程维护。
-- [ ] main 精确提交/云端验证→结果包/截图复核，失败追加修复。
+1. **本轮最后补丁尚未提交/验证**：`Claw/Services/ClawStore.swift` 新增 `cancelModelPlanning(using:)`，在派发时原子复核selection归属；`Claw/Views/ClawArtifactPreviewView.swift` 停止按钮调用此方法，查看计划按钮在action内再验planID/phase。合计7行新增、1行删除，不能冒充 cf048e2 云端已测内容。
+2. Swift测试子代理的最后跟进被暂停，**scoped cancel 的回归尚未补入**。恢复后在已有普通规划隔离测试中调用scoped cancel，确认不能取消替代普通请求；补foreign-selection取消无效断言，静态复核后同v0.89追加提交并云端重验。
+3. 既有用户改动仍保留：AGENTS/README/flow/test/protocol/release/log/prompt流程维护、workflow `paths-ignore`、工程 `DEVELOPMENT_TEAM`、xcuserdata和历史未跟踪文档。不要 `git add .`，只暂存本轮代码与文档hunks，不stash、覆盖、回滚或混入旧改动。
+4. `work.md`、日志当前状态及发布清单还含本会话本地收尾记录，未为纯文档再推送/触发业务CI。参考 aitrans 始终只读。
 
-## 验证与证据
+## 后续优先项（尚未实现）
 
-- baseline：git diff --check；修改配置时才 YAML/plutil/对象 ID；文档路径/diff 核对。
-- direct：Swift request/Store scope/cancel/evidence input tests、Node registry digest/身份/容量/过期/错误不联系模型、生产 Swift HTTP→Gateway→模型 stub；受影响目标 iOS/Catalyst、双设备 XCTest/preview UI 启动。
-- optional：涉及共享 Store/模型控制面/Gateway 注册表与 Swift/Node HTTP 合同，保守 selector 会 full；需在实现时按真实 diff 再核对关联范围。不以旧结果替代新 SHA。
-- 未运行：v0.89 未实现故无新测试；始终禁本地 build/XCTest/Swift/Gateway smoke/fixture/node syntax/模拟器。
-- 账号：上一轮每次 push 前 gh auth status 均为 Altman-sam114 active；下一次远端操作前重新核对。
-- 云端慢证据：v0.88 full 的 iPad boot 数据迁移约 6 分钟，宿主首启再约 6 分钟，实际测试仅 12.5 秒；不要无证据归因于业务代码或删除断言。后续可单独改进云端模拟器生命周期。
+- **浏览器真实资料链路缺陷**：Swift标准参数为 `openURL/searchQuery`（ClawTaskArguments.swift），Gateway `resolveBrowserInput` 只读取旧 `html/url`，可能退回dry-run；`browserTraceRows`仍把dry-run文字作为提取来源，可能误报完整。v0.89收口后优先修 typed URL读取和演练来源排除，用生产Swift编码→allowlisted小型HTTP网页→trace/extraction/preview及权限/重定向/容量/UTF8负向验收，不盲目扩大文件权限。
+- 当前没有 XCUITest target，只有hosted XCTest及启动截图。实际读取→选择规划→取消/成功→返回计划、iPad旋转和Mac交互仍缺。子代理已核对需独立UI target/测试专用bootstrap与签名，不能拿现有截图冒充点击证据。
+- 真实模型质量、授权桌面E2E、生产签名分发未验收，不得宣布发布级完成。
 
-## 恢复入口
+## 恢复约束
 
-- 从上述 v0.89 第 2 项开始，尚无业务实现，不要把方案当作已完成功能。
-- 可复用 ClawArtifactPreviewSelection/Content、availableArtifactPreviews、artifactPreviewGeneration、ArtifactPreviewRegistry。
-- HTTP model transport 当前允许 409、不允许 404；证据不可用建议固定 409。handleModelPlanning 当前只接受四个字段，加入 evidence 时保持 exact shape 和 duplicate-key/size 检查。
-- 只读参考已查 aitrans 的 ModelSetupGuideView.swift；WorkBuddy 腾讯官方页 https://cloud.tencent.com/product/workbuddy 已读，结论见 Docs/platform-capabilities.md；未安装、登录或调用其服务。
-- 总目标仍 active；真实模型质量/桌面 E2E、Mac/iPad 人工交互、生产签名与分发尚未验收，不能宣布发布级完成。
+先重读 AGENTS/work、真实diff、最近提交和 `md/test/test.md`。继续按直接依赖选测、只用云端；若用户明确要求本地iOS运行，只能用现有唯一FAC4325D前缀模拟器。删除默认trash。当前goal保持paused，等待用户恢复。

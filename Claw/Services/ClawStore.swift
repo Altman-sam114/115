@@ -2999,6 +2999,11 @@ final class ClawStore: ObservableObject {
         modelPlanningPhase = .cancelled
     }
 
+    func cancelModelPlanning(using selection: ClawArtifactPreviewSelection) {
+        guard isPlanning(using: selection) else { return }
+        cancelModelPlanning()
+    }
+
     private func invalidateModelPlanning() {
         modelPlanningGeneration &+= 1
         modelPlanningTask?.cancel()

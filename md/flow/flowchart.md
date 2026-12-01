@@ -108,7 +108,7 @@ flowchart LR
   Ready -->|未就绪且未超限| Capture
   Ready -->|超限或读取错误| Fail["CI 失败\n保留诊断和最终帧"]
   Evidence --> Gate["manifest / JUnit / 最终闸门"]
-  Gate --> Review["C 阶段核对身份并实际打开截图\n不是仅检查文件存在"]
+  Gate --> Review["验收时核对身份并实际打开截图\n不是仅检查文件存在"]
 ```
 
 v0.79：普通审批 -> readyToSend -> 显式 live 点击 -> sent wire envelope -> Gateway sent preflight；sent 再审批/发送 -> 拒绝；continuation 仍走 frozen readyToSend + receipt。
@@ -391,31 +391,34 @@ flowchart LR
   FOCUS -. 不发送/不审批/不重试/不联网 .-> SAFE["当前 task/session scope 保持不变"]
 ```
 
-## 4. Agent X 主控循环与云端验证流程图
+## 4. 目标驱动迭代与云端验证流程图
 
-读图说明：未来人工可用 `agentx:` 给出总目标 X。Agent X 只做主控调度，把总目标拆成小轮次；每轮仍必须经过 Agent A 写提示词、Agent B 在 `main` 上实现并 push、GitHub Actions 生成未加密结果包、Agent C 下载 artifact 复判。Agent X 只能基于 Agent C 结论决定继续、退回、暂停或完成，不能跳过云端 artifact 验收。
+同一个模型直接规划、开发、自查与验收，不依赖角色召唤或提示词交接。每步写入 `work.md`，压缩/中断后从工作台与真实 diff 恢复；完成后归档结论并清空任务内容，未完成时保留。
 
 ```mermaid
 flowchart TD
-  H["人工给 Agent X 总目标 X<br/>目标、禁止项、验收标准、停止偏好"] --> X0["Agent X 读取入口文档和当前状态<br/>确认总目标、边界、风险"]
-  X0 --> X1["Agent X 拆分当前轮次<br/>小目标、非目标、验收标准、停止条件"]
-  X1 --> A0["Agent A 阅读上下文<br/>AGENTS、update_log、flow、flowchart、test、相关文档"]
-  A0 --> A1["Agent A 写版本化提示词<br/>本轮目标、非目标、验证、CI、artifact、Agent C 要求"]
-  A1 --> B0["Agent B 同步 origin/main<br/>确认 main、无无关改动"]
-  B0 --> B1["Agent B 小步实现<br/>代码、测试、必要文档"]
-  B1 --> B2["Agent B 本地非编译静态检查<br/>git diff --check、YAML/plutil、diff 复核"]
-  B2 --> B3["Agent B commit 并 push<br/>vX.Y: 简要概括本轮工作 -> origin/main"]
-  B3 --> CI["GitHub Actions ci-results<br/>build、XCTest、smoke、静态检查"]
-  CI --> ART["未加密 CI artifact<br/>manifest、JUnit/摘要、日志、关键结果文件"]
-  ART --> C0["Agent C 下载最新结果包<br/>/private/tmp/claw-c-review-run_id"]
-  C0 --> C1["Agent C 复判<br/>commitSha、runId、runAttempt、artifact 名称、日志和结果"]
-  C1 --> X2["Agent X 读取 Agent C 结论<br/>不得只看 Agent B 文字说明"]
-  X2 --> J{"Agent X 判断"}
-  J -->|继续下一轮| X1
-  J -->|退回修复| B0
-  J -->|暂停等待人工| WAIT["暂停<br/>权限、密钥、账号、冲突、方向或人工决策"]
-  J -->|总目标完成| REPORT["最终汇报<br/>版本、commit、run、artifact、测试、风险"]
+  Goal["用户目标、边界、验收标准"] --> Context["读取 AGENTS / work<br/>核对 git 状态与相关源码"]
+  Context --> Plan["work.md：小步骤、编辑范围、风险<br/>选择 baseline + direct + optional"]
+  Plan --> Implement["小步实现、相关测试与必要文档<br/>步骤变化立即更新工作台"]
+  Implement --> Static["本地仅必要的非编译静态检查"]
+  Static --> NeedRuntime{"本轮需要运行证据？"}
+  NeedRuntime -->|纯文档 / 仅触发过滤维护| Review["复核 diff、链接、规则或 YAML<br/>不启动业务 CI"]
+  NeedRuntime -->|需要| Scope{"现有 workflow 能只跑必要范围？"}
+  Scope -->|不能| Adapt["针对性调整选测或报告限制<br/>不默默启动无关全量"]
+  Adapt --> Plan
+  Scope -->|能| Push["仅本轮相关提交<br/>main -> origin/main"]
+  Push --> Cloud["云端编译 / 相关测试<br/>未加密 artifact"]
+  Cloud --> Evidence["同一模型核对精确 SHA/run/attempt<br/>manifest、JUnit、实际日志与关键文件"]
+  Review --> Accept{"验收标准满足？"}
+  Evidence --> Accept
+  Accept -->|可定位修复| Implement
+  Accept -->|完成| Done["结论写 update_log.md<br/>清空 work.md 当前任务，保留空闲模板"]
+  Accept -->|阻塞 / 待验收| Wait["保留 work.md 进度、证据<br/>阻塞、下一步与恢复条件"]
+  Plan -.->|压缩 / 中断| Resume["先读 work.md<br/>重新核对真实 diff / CI 状态"]
+  Resume -.-> Plan
 ```
+
+纯 Markdown push 已过滤，现有业务 workflow 尚无按模块 profile。详细选测见 `md/test/test.md`；默认禁止本地编译/业务测试，用户明确要求本地 iOS 编译/运行时也只能使用现有 `FAC4325D` 前缀的唯一模拟器，云端不受此限制。达到 AGENTS 停止条件时保留工作台并报告，不无限循环。
 
 v0.81：能力图标 -> 系统兼容 SF Symbol -> Mac/iPad 无效 symbol 警告为 0。
 
